@@ -1,0 +1,8 @@
+cred.py
+dist/
+build/
+*.spec
+*.xlsx
+*.json
+__pycache__/
+attachments/*

@@ -1,0 +1,6 @@
+flask
+gunicorn
+google-genai
+openpyxl
+pillow
+ddgs
