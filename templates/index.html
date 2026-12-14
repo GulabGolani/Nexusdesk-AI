@@ -5,57 +5,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ product_name }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <!-- Apache ECharts + ECharts-GL for Interactive WebGL 3D Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+    <!-- Three.js for Interactive 3D Neural Orb -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Vanilla-Tilt.js for 3D Glassmorphism Cards -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
     <style>
         :root {
-            --bg-main: #f1f5f9;
-            --bg-card: #ffffff;
+            --bg-main: #eef2f7;
+            --bg-card: rgba(255, 255, 255, 0.94);
             --bg-chat: #f8fafc;
             --text-main: #0f172a;
             --text-muted: #64748b;
-            --border-color: #e2e8f0;
+            --border-color: rgba(203, 213, 225, 0.85);
             --bot-bubble: #ffffff;
+            --card-shadow: 0 12px 30px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
         }
         [data-theme="dark"] {
-            --bg-main: #0b1120;
-            --bg-card: #1e293b;
+            --bg-main: #070d19;
+            --bg-card: rgba(30, 41, 59, 0.86);
             --bg-chat: #0f172a;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
-            --border-color: #334155;
+            --border-color: rgba(56, 189, 248, 0.22);
             --bot-bubble: #1e293b;
+            --card-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 16px rgba(37, 99, 235, 0.12);
         }
 
         body {
             background-color: var(--bg-main);
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.08) 0%, transparent 45%);
             color: var(--text-main);
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             transition: background-color 0.25s ease, color 0.25s ease;
+            perspective: 1200px;
         }
         .navbar {
             background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
         }
-        .card {
-            background-color: var(--bg-card);
+        .card-3d {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
             color: var(--text-main);
             border: 1px solid var(--border-color);
-            border-radius: 14px;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            transform-style: preserve-3d;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
+        .kpi-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-3d::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 4px;
+            background: var(--accent, #2563eb);
+        }
+        .kpi-3d h3 { transform: translateZ(18px); }
         .text-muted { color: var(--text-muted) !important; }
         .chat-window {
             height: 410px;
             overflow-y: auto;
             background: var(--bg-chat);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 16px;
             border: 1px solid var(--border-color);
+            box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.05);
         }
 
         @keyframes slideUpFade {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
         .msg-user {
             background: linear-gradient(135deg, #2563eb, #1d4ed8);
@@ -65,7 +94,7 @@
             max-width: 78%;
             margin-left: auto;
             margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
             animation: slideUpFade 0.25s ease-out;
         }
         .msg-bot {
@@ -77,6 +106,7 @@
             max-width: 85%;
             margin-bottom: 12px;
             white-space: pre-line;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
             animation: slideUpFade 0.3s ease-out;
         }
         .msg-l2 {
@@ -89,6 +119,15 @@
             margin-bottom: 12px;
             white-space: pre-line;
             animation: slideUpFade 0.3s ease-out;
+        }
+
+        .autofix-box {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid #f59e0b;
+            white-space: normal;
         }
 
         .typing-indicator { display: none; align-items: center; gap: 5px; padding: 12px 16px; width: fit-content; }
@@ -117,16 +156,19 @@
             background: var(--bg-card);
             color: var(--text-main);
             border-radius: 20px;
-            padding: 4px 12px;
+            padding: 5px 13px;
             font-size: 0.78rem;
+            font-weight: 500;
             cursor: pointer;
-            transition: all 0.15s ease;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+            transition: all 0.18s ease;
         }
-        .quick-chip:hover {
-            background: #2563eb;
+        .quick-chip:hover, .quick-chip.active-filter {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
             color: #fff;
             border-color: #2563eb;
-            transform: translateY(-1px);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
         }
 
         .history-item {
@@ -135,19 +177,42 @@
             border-color: var(--border-color);
             cursor: pointer;
             border-left: 4px solid transparent;
+            transition: transform 0.15s ease, background 0.15s ease;
         }
-        .history-item:hover { background: rgba(37, 99, 235, 0.06); color: var(--text-main); }
+        .history-item:hover { background: rgba(37, 99, 235, 0.06); color: var(--text-main); transform: translateX(3px); }
         .history-active { background: rgba(37, 99, 235, 0.12); border-left-color: #2563eb; }
         .thumb-img { max-height: 130px; border-radius: 8px; border: 1px solid var(--border-color); }
         .copy-btn { font-size: 0.72rem; padding: 2px 8px; opacity: 0.75; }
         .copy-btn:hover { opacity: 1; }
+
+        #ai-orb-widget {
+            width: 54px;
+            height: 54px;
+            cursor: grab;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(37,99,235,0.18) 0%, transparent 70%);
+        }
+        #ai-orb-widget:active { cursor: grabbing; }
+
+        .chart-3d-box {
+            width: 100%;
+            height: 320px;
+            cursor: grab;
+        }
+        .chart-3d-box:active { cursor: grabbing; }
+        .modal-content {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(16px);
+        }
     </style>
 </head>
 <body>
 
 <nav class="navbar navbar-dark px-4 py-3 mb-4">
     <a href="{{ url_for('home') }}" class="navbar-brand fw-bold d-flex align-items-center gap-2 text-decoration-none">
-        ⚡ {{ product_name }} <span class="badge bg-primary" style="font-size: 0.65rem;">ENTERPRISE</span>
+        ⚡ {{ product_name }} <span class="badge bg-primary" style="font-size: 0.65rem;">ENTERPRISE 3D</span>
     </a>
     <div class="d-flex align-items-center gap-2 text-white">
         <a href="{{ url_for('user_portal') }}" target="_blank" class="btn btn-sm btn-outline-info">👤 User Tab</a>
@@ -164,7 +229,7 @@
     </div>
 </nav>
 
-<div class="container pb-5">
+<div class="container-fluid px-4 pb-5" style="max-width: 1460px;">
 
     {% if error %}
     <div class="alert alert-danger shadow-sm">{{ error }}</div>
@@ -174,7 +239,10 @@
     {% if active_portal == 'login' %}
     <div class="row justify-content-center mt-5">
         <div class="col-md-5">
-            <div class="card p-4">
+            <div class="card card-3d tilt-card p-4">
+                <div class="d-flex justify-content-center mb-2">
+                    <div id="ai-orb-widget" title="Interactive 3D AI Core — Drag to rotate"></div>
+                </div>
                 <h4 class="fw-bold text-center mb-1">{{ product_name }}</h4>
                 <p class="text-muted text-center small mb-4">Autonomous L1 AI Troubleshooting & L2 Escalation Suite</p>
 
@@ -234,7 +302,7 @@
     {% elif active_portal == 'user' %}
     <div class="row g-4">
         <div class="col-lg-4">
-            <div class="card p-3 h-100">
+            <div class="card card-3d p-3 h-100">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h6 class="fw-bold mb-0">📜 My Past Incidents ({{ my_tickets|length }})</h6>
                     <a href="{{ url_for('user_portal') }}" class="btn btn-sm btn-primary">+ Active Chat</a>
@@ -263,7 +331,7 @@
         </div>
 
         <div class="col-lg-8">
-            <div class="card p-4">
+            <div class="card card-3d p-4">
                 {% if inc_banner %}
                 <div class="alert {% if inc_banner['status'] == 'Resolved' %}alert-success{% else %}alert-warning{% endif %} shadow-sm">
                     <strong>🎫 Incident Generated: {{ inc_banner['inc_num'] }}</strong> —
@@ -307,7 +375,13 @@
 
                 {% else %}
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h5 class="fw-bold mb-0">🤖 My Personal AI Assistant</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <div id="ai-orb-widget" title="Interactive 3D AI Core — Drag to rotate"></div>
+                        <div>
+                            <h5 class="fw-bold mb-0">My Personal AI Assistant</h5>
+                            <small class="text-muted" id="aiStatusText">3D Neural Core Ready • Est. L1 Confidence: {{ confidence }}%</small>
+                        </div>
+                    </div>
                     <div>
                         {% if issue_count > 0 %}
                         <span class="badge bg-secondary me-1">{{ issue_count }} Issue(s) Tracked</span>
@@ -317,15 +391,14 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-2 mb-3">
-                    <button type="button" class="quick-chip" onclick="fillPrompt('VPN is stuck on connecting and failing')">🌐 VPN Not Connecting</button>
-                    <button type="button" class="quick-chip" onclick="fillPrompt('Outlook is not syncing emails or showing password prompt')">📧 Outlook Sync Error</button>
-                    <button type="button" class="quick-chip" onclick="fillPrompt('Account locked out / MFA authenticator not working')">🔑 MFA / Password Reset</button>
-                    <button type="button" class="quick-chip" onclick="fillPrompt('Laptop running extremely slow and freezing')">🐢 Slow System</button>
+                    {% for chip in quick_chips %}
+                    <button type="button" class="quick-chip" onclick="sendQuickChip(this.innerText)">{{ chip }}</button>
+                    {% endfor %}
                 </div>
 
                 <div class="chat-window mb-3" id="chatWindow">
                     <div class="msg-bot">
-                        <strong>🤖 Personal Bot:</strong><br>Hello <strong>{{ actor_id }}</strong>! Ask me about one or multiple IT issues, or attach an error screenshot. When you're completely done, close or escalate below to get your INC.
+                        <strong>🤖 Personal Bot:</strong><br>Hello <strong>{{ actor_id }}</strong>! Ask me about one or multiple IT issues, or attach an error screenshot. Tap any suggested quick-reply chip above or type below.
                     </div>
                     {% for m in active_messages %}
                         {% if m['sender'] == 'user' %}
@@ -346,6 +419,13 @@
                                     <button type="button" class="btn btn-outline-secondary copy-btn" onclick="copyText(this)">📋 Copy</button>
                                 </div>
                                 <div class="bot-text">{{ m['text'] }}</div>
+                                {% if m.get('auto_fix') %}
+                                <div class="autofix-box">
+                                    <div class="fw-bold small text-warning-emphasis">🛠️ Safe Windows Remediation: {{ m['auto_fix']['label'] }}</div>
+                                    <div class="small text-muted mb-2">{{ m['auto_fix']['desc'] }}</div>
+                                    <button type="button" class="btn btn-warning btn-sm fw-semibold" onclick="triggerAutoFix('{{ m['auto_fix']['id'] }}', this)">▶ Run Auto-Fix Now</button>
+                                </div>
+                                {% endif %}
                             </div>
                         {% endif %}
                     {% endfor %}
@@ -358,7 +438,7 @@
                     </div>
                 </div>
 
-                <form method="POST" action="{{ url_for('user_send') }}" enctype="multipart/form-data" class="mb-3" onsubmit="showTyping()">
+                <form method="POST" action="{{ url_for('user_send') }}" id="userChatForm" enctype="multipart/form-data" class="mb-3" onsubmit="showTyping()">
                     <div class="input-group mb-2">
                         <input type="text" name="message" id="chatInput" class="form-control" placeholder="Ask a follow-up, describe another issue, or type 'No' to finish..." autofocus>
                         <button type="submit" class="btn btn-primary fw-semibold px-4" id="sendBtn">Send</button>
@@ -396,7 +476,7 @@
 
     <!-- ==================== 2. L2 TEAM PORTAL ==================== -->
     {% elif active_portal == 'l2' %}
-    <div class="card p-4">
+    <div class="card card-3d p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h4 class="fw-bold mb-0">🛠️ L2 Escalated Incidents Queue ({{ escalated_tickets|length }} Open)</h4>
@@ -411,12 +491,12 @@
             <div class="row g-3">
             {% for t in escalated_tickets %}
                 <div class="col-md-6">
-                    <div class="border rounded p-3 h-100" style="border-color: var(--border-color) !important;">
+                    <div class="card card-3d tilt-card p-3 h-100">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold fs-5">{{ t['INC_Number'] }} <span class="badge badge-{{ t['Priority']|lower }}">{{ t['Priority'] }}</span></span>
                             <span class="badge bg-danger">{{ t['Status'] }}</span>
                         </div>
-                        <p class="small mb-1"><strong>User ID:</strong> <code>{{ t['User_ID'] }}</code> • {{ t['Timestamp'] }}</p>
+                        <p class="small mb-1"><strong>User ID:</strong> <code>{{ t['User_ID'] }}</code> • Opened: <span class="sla-timer" data-ts="{{ t['Timestamp'] }}">{{ t['Timestamp'] }}</span></p>
                         <p class="mb-2"><strong>Issues Discussed:</strong> {{ t['Issue_Description'] }}</p>
                         <div class="msg-bot w-100 mb-2 small"><strong>L1 Bot Steps Provided:</strong><br>{{ t['Resolution_Note'] }}</div>
 
@@ -449,38 +529,159 @@
         {% endif %}
     </div>
 
-    <!-- ==================== 3. ADMIN MASTER PORTAL ==================== -->
+    <!-- ==================== 3. ADMIN MASTER PORTAL (ENTERPRISE 3D COMMAND CENTER) ==================== -->
     {% elif active_portal == 'admin' %}
-    <div class="row g-3 mb-4 text-center">
-        <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Total INCs</div><h3 class="fw-bold mb-0">{{ stats.total }}</h3></div></div>
-        <div class="col-md-2"><div class="card p-3"><div class="text-muted small">L1 Auto-Fix</div><h3 class="fw-bold text-success mb-0">{{ stats.auto_rate }}%</h3></div></div>
-        <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Resolved</div><h3 class="fw-bold text-primary mb-0">{{ stats.resolved }}</h3></div></div>
-        <div class="col-md-2"><div class="card p-3"><div class="text-muted small">L2 Open</div><h3 class="fw-bold text-danger mb-0">{{ stats.escalated }}</h3></div></div>
-        <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Avg CSAT</div><h3 class="fw-bold text-warning mb-0">⭐ {{ stats.avg_csat }}</h3></div></div>
-        <div class="col-md-2"><div class="card p-3"><div class="text-muted small">Learned KB</div><h3 class="fw-bold text-info mb-0">🧠 {{ stats.kb_count }}</h3></div></div>
+    <div class="card card-3d p-3 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h4 class="fw-bold mb-0">🎛️ Enterprise Service Desk Command Center</h4>
+                <small class="text-muted">Live Excel Telemetry • WebGL 3D Interactive Analytics • Self-Healing AI Knowledge Base</small>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success border border-success px-3 py-2">● SLA Compliance: {{ stats.sla_compliance }}%</span>
+                {% if stats.p1_open > 0 %}
+                <span class="badge badge-p1 px-3 py-2">🚨 {{ stats.p1_open }} Critical P1 Open</span>
+                {% else %}
+                <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2">🛡️ Zero Open P1 Breaches</span>
+                {% endif %}
+                <a href="{{ url_for('admin_portal') }}" class="btn btn-sm btn-outline-primary">🔄 Sync Live Data</a>
+                <a href="{{ url_for('download_excel') }}" class="btn btn-success btn-sm fw-semibold">📥 Export Excel (.xlsx)</a>
+            </div>
+        </div>
     </div>
 
+    <!-- 6-Card 3D KPI Strip -->
     <div class="row g-3 mb-4">
-        <div class="col-md-6">
-            <div class="card p-3">
-                <h6 class="fw-bold mb-2">📈 Resolution Channel Breakdown</h6>
-                <canvas id="resolutionChart" height="140"></canvas>
+        <div class="col-6 col-md-2">
+            <div class="card card-3d kpi-3d tilt-card p-3" style="--accent: #3b82f6;">
+                <div class="d-flex justify-content-between text-muted small"><span>Total Incidents</span><span>🎫</span></div>
+                <h3 class="fw-bold my-1">{{ stats.total }}</h3>
+                <div class="small text-muted">All logged INCs</div>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card p-3">
-                <h6 class="fw-bold mb-2">🚨 Incidents by SLA Priority</h6>
-                <canvas id="priorityChart" height="140"></canvas>
+        <div class="col-6 col-md-2">
+            <div class="card card-3d kpi-3d tilt-card p-3" style="--accent: #10b981;">
+                <div class="d-flex justify-content-between text-muted small"><span>L1 Auto-Fix Rate</span><span>🤖</span></div>
+                <h3 class="fw-bold text-success my-1">{{ stats.auto_rate }}%</h3>
+                <div class="small text-muted">{{ stats.l1_resolved }} AI-resolved</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="card card-3d kpi-3d tilt-card p-3" style="--accent: #0ea5e9;">
+                <div class="d-flex justify-content-between text-muted small"><span>Total Resolved</span><span>✅</span></div>
+                <h3 class="fw-bold text-primary my-1">{{ stats.resolved }}</h3>
+                <div class="small text-muted">L1 + L2 closed</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="card card-3d kpi-3d tilt-card p-3" style="--accent: #ef4444;">
+                <div class="d-flex justify-content-between text-muted small"><span>Open L2 Queue</span><span>🛠️</span></div>
+                <h3 class="fw-bold text-danger my-1">{{ stats.escalated }}</h3>
+                <div class="small text-muted">{{ stats.l2_resolved }} L2 closed</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="card card-3d kpi-3d tilt-card p-3" style="--accent: #f59e0b;">
+                <div class="d-flex justify-content-between text-muted small"><span>Avg User CSAT</span><span>⭐</span></div>
+                <h3 class="fw-bold text-warning my-1">{{ stats.avg_csat }}<span class="fs-6 text-muted">/5</span></h3>
+                <div class="small text-muted">Post-fix rating</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="card card-3d kpi-3d tilt-card p-3" style="--accent: #8b5cf6;">
+                <div class="d-flex justify-content-between text-muted small"><span>Learned KB Fixes</span><span>🧠</span></div>
+                <h3 class="fw-bold text-info my-1">{{ stats.kb_count }}</h3>
+                <div class="small text-muted">Verified SOPs</div>
             </div>
         </div>
     </div>
 
-    <div class="card p-4">
+    <!-- Row 1: True Interactive WebGL 3D Matrix + 7-Day Resolution Velocity -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="card card-3d p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div>
+                        <h6 class="fw-bold mb-0">🧊 3D Incident Matrix (Category × SLA Priority × Volume)</h6>
+                        <small class="text-muted">Click & drag to orbit 360° • Scroll to zoom • Hover bars for exact counts</small>
+                    </div>
+                    <span class="badge bg-primary">WebGL 3D</span>
+                </div>
+                <div id="chart3DMatrix" class="chart-3d-box"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card card-3d p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div>
+                        <h6 class="fw-bold mb-0">📈 7-Day Ticket Velocity (Resolved vs. Escalated)</h6>
+                        <small class="text-muted">Daily throughput & L2 escalation pressure</small>
+                    </div>
+                    <span class="badge bg-info text-dark">Live Trend</span>
+                </div>
+                <div id="chartVelocity" class="chart-3d-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 2: Resolution Channel Ring + Category Breakdown + Resolver Leaderboard -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4">
+            <div class="card card-3d p-3 h-100">
+                <h6 class="fw-bold mb-0">🎯 Resolution Channel Split</h6>
+                <small class="text-muted mb-2">L1 Autonomous AI vs. L2 Engineering</small>
+                <div id="chartChannelSplit" style="width:100%; height:250px;"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card card-3d p-3 h-100">
+                <h6 class="fw-bold mb-0">📂 Top Issue Drivers</h6>
+                <small class="text-muted mb-2">Auto-classified from incident descriptions</small>
+                <div id="chartCategories" style="width:100%; height:250px;"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card card-3d p-3 h-100">
+                <h6 class="fw-bold mb-0">🏆 Resolution Leaderboard</h6>
+                <small class="text-muted mb-3">Top ticket resolvers across L1 AI & L2 Team</small>
+                {% if not stats.top_handlers %}
+                    <p class="text-muted small mt-3">No resolved incidents recorded yet.</p>
+                {% else %}
+                    <div class="d-flex flex-column gap-3 mt-2">
+                    {% for h in stats.top_handlers %}
+                        <div>
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>{% if h.name.startswith('L1-') %}🤖{% else %}🛠️{% endif %} {{ h.name }}</span>
+                                <span>{{ h.count }} solved ({{ h.pct }}%)</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 99px;">
+                                <div class="progress-bar {% if h.name.startswith('L1-') %}bg-success{% else %}bg-primary{% endif %}"
+                                     style="width: {{ h.pct }}%;"></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Master Incident Database with Filter Chips & Inspector Modal -->
+    <div class="card card-3d p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h4 class="fw-bold mb-0">📊 Admin Master Database (Excel Synced)</h4>
-            <div class="d-flex gap-2">
-                <input type="text" id="adminSearch" onkeyup="filterTable()" class="form-control form-control-sm" placeholder="🔍 Filter by User ID, INC, Status...">
-                <a href="{{ url_for('download_excel') }}" class="btn btn-success btn-sm fw-semibold text-nowrap">📥 Download Excel</a>
+            <div>
+                <h5 class="fw-bold mb-0">📋 Master Incident Audit Log</h5>
+                <small class="text-muted">Click "Inspect" on any ticket to view full chat history & attachments</small>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="quick-chip active-filter" onclick="setStatusFilter('ALL', this)">All ({{ stats.total }})</button>
+                <button type="button" class="quick-chip" onclick="setStatusFilter('Resolved', this)">✅ Resolved ({{ stats.resolved }})</button>
+                <button type="button" class="quick-chip" onclick="setStatusFilter('Escalated', this)">⚠️ Escalated ({{ stats.escalated }})</button>
+                <button type="button" class="quick-chip" onclick="setStatusFilter('P1', this)">🚨 P1 ({{ stats.p1 }})</button>
+                <input type="text" id="adminSearch" onkeyup="filterTable()" class="form-control form-control-sm" style="width: 220px;" placeholder="🔍 Search INC, User, Issue...">
             </div>
         </div>
         <div class="table-responsive">
@@ -496,14 +697,14 @@
                         <th>Status</th>
                         <th>Handled By</th>
                         <th>CSAT</th>
-                        <th>Screenshot</th>
+                        <th>Audit</th>
                     </tr>
                 </thead>
                 <tbody>
                 {% for t in all_tickets %}
-                    <tr>
-                        <td class="fw-bold">{{ t['INC_Number'] }}</td>
-                        <td>{{ t['Timestamp'] }}</td>
+                    <tr data-status="{{ t['Status'] }}" data-priority="{{ t['Priority'] }}">
+                        <td class="fw-bold text-primary">{{ t['INC_Number'] }}</td>
+                        <td class="text-nowrap">{{ t['Timestamp'] }}</td>
                         <td><code>{{ t['User_ID'] }}</code></td>
                         <td><span class="badge badge-{{ t['Priority']|lower }}">{{ t['Priority'] }}</span></td>
                         <td>{{ t['Issue_Description'] }}</td>
@@ -513,12 +714,14 @@
                                 {{ t['Status'] }}
                             </span>
                         </td>
-                        <td>{{ t['Handled_By'] }}</td>
+                        <td><span class="badge bg-secondary">{{ t['Handled_By'] }}</span></td>
                         <td>{% if t['CSAT_Rating'] %}⭐ {{ t['CSAT_Rating'] }}{% else %}-{% endif %}</td>
-                        <td>
+                        <td class="text-nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm"
+                                    onclick='inspectTicket({{ t|tojson|safe }})'>🔍 Inspect</button>
                             {% if t['Screenshot_File'] %}
-                                <a href="{{ url_for('serve_attachment', filename=t['Screenshot_File']) }}" target="_blank" class="btn btn-outline-secondary btn-sm">View</a>
-                            {% else %}-{% endif %}
+                                <a href="{{ url_for('serve_attachment', filename=t['Screenshot_File']) }}" target="_blank" class="btn btn-outline-secondary btn-sm">🖼️</a>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}
@@ -527,31 +730,216 @@
         </div>
     </div>
 
+    <!-- Incident Deep-Dive Modal -->
+    <div class="modal fade" id="ticketModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalTitle">Incident Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBody"></div>
+            </div>
+        </div>
+    </div>
+
     <script>
-        new Chart(document.getElementById('resolutionChart'), {
-            type: 'doughnut',
-            data: {
-                labels: ['L1 AI Auto-Resolved', 'L2 Resolved', 'Pending L2 Escalation'],
-                datasets: [{
-                    data: [{{ stats.l1_resolved }}, {{ stats.l2_resolved }}, {{ stats.escalated }}],
-                    backgroundColor: ['#10b981', '#3b82f6', '#ef4444']
-                }]
+        const isDark = (localStorage.getItem("nexus_theme") || "light") === "dark";
+        const axisColor = isDark ? "#94a3b8" : "#475569";
+        const gridLineColor = isDark ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.12)";
+
+        // 1. Interactive WebGL 3D Bar Chart (Category x SLA Priority x Volume)
+        const chart3D = echarts.init(document.getElementById("chart3DMatrix"));
+        const cats3D = {{ stats.categories|tojson|safe }};
+        const prios3D = {{ stats.priorities|tojson|safe }};
+        const data3D = {{ stats.matrix_3d|tojson|safe }};
+        const maxZ = Math.max(3, ...data3D.map(d => d[2]));
+
+        chart3D.setOption({
+            tooltip: {
+                formatter: params => {
+                    const [xi, yi, val] = params.value;
+                    return `<strong>${cats3D[xi]}</strong><br/>Priority: <b>${prios3D[yi]}</b><br/>Incidents: <b>${val}</b>`;
+                }
             },
-            options: { plugins: { legend: { position: 'right' } } }
+            visualMap: {
+                max: maxZ,
+                show: false,
+                inRange: { color: ["#38bdf8", "#2563eb", "#f59e0b", "#ef4444"] }
+            },
+            xAxis3D: {
+                type: "category",
+                name: "Category",
+                data: cats3D,
+                axisLabel: { color: axisColor, fontSize: 10 },
+                nameTextStyle: { color: axisColor, fontSize: 11 }
+            },
+            yAxis3D: {
+                type: "category",
+                name: "SLA",
+                data: prios3D,
+                axisLabel: { color: axisColor, fontSize: 11 },
+                nameTextStyle: { color: axisColor, fontSize: 11 }
+            },
+            zAxis3D: {
+                type: "value",
+                name: "Tickets",
+                minInterval: 1,
+                axisLabel: { color: axisColor },
+                nameTextStyle: { color: axisColor, fontSize: 11 }
+            },
+            grid3D: {
+                boxWidth: 135,
+                boxDepth: 75,
+                boxHeight: 75,
+                viewControl: {
+                    autoRotate: true,
+                    autoRotateSpeed: 8,
+                    distance: 215,
+                    alpha: 24,
+                    beta: 32
+                },
+                light: {
+                    main: { intensity: 1.25, shadow: true },
+                    ambient: { intensity: 0.45 }
+                }
+            },
+            series: [{
+                type: "bar3D",
+                data: data3D.map(item => ({ value: item })),
+                shading: "realistic",
+                bevelSize: 0.25,
+                bevelSmoothness: 2,
+                label: { show: false },
+                emphasis: {
+                    label: { show: true, fontSize: 13, color: "#fff" }
+                }
+            }]
         });
 
-        new Chart(document.getElementById('priorityChart'), {
-            type: 'bar',
-            data: {
-                labels: ['P1 (Critical)', 'P2 (High)', 'P3 (Standard)'],
-                datasets: [{
-                    label: 'Incidents',
-                    data: [{{ stats.p1 }}, {{ stats.p2 }}, {{ stats.p3 }}],
-                    backgroundColor: ['#dc2626', '#f59e0b', '#3b82f6']
-                }]
+        // 2. 7-Day Ticket Velocity Area Chart
+        const chartVel = echarts.init(document.getElementById("chartVelocity"));
+        chartVel.setOption({
+            tooltip: { trigger: "axis" },
+            legend: { top: 4, textStyle: { color: axisColor } },
+            grid: { left: 36, right: 16, top: 38, bottom: 26 },
+            xAxis: {
+                type: "category",
+                data: {{ stats.day_labels|tojson|safe }},
+                axisLabel: { color: axisColor }
             },
-            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            yAxis: {
+                type: "value",
+                minInterval: 1,
+                axisLabel: { color: axisColor },
+                splitLine: { lineStyle: { color: gridLineColor } }
+            },
+            series: [
+                {
+                    name: "Resolved",
+                    type: "line",
+                    smooth: true,
+                    data: {{ stats.day_resolved|tojson|safe }},
+                    itemStyle: { color: "#10b981" },
+                    areaStyle: { color: "rgba(16, 185, 129, 0.22)" }
+                },
+                {
+                    name: "Escalated",
+                    type: "line",
+                    smooth: true,
+                    data: {{ stats.day_escalated|tojson|safe }},
+                    itemStyle: { color: "#f59e0b" },
+                    areaStyle: { color: "rgba(245, 158, 11, 0.2)" }
+                }
+            ]
         });
+
+        // 3. Resolution Channel Split Doughnut Chart
+        const chartChan = echarts.init(document.getElementById("chartChannelSplit"));
+        chartChan.setOption({
+            tooltip: { trigger: "item" },
+            legend: { bottom: 0, textStyle: { color: axisColor, fontSize: 11 } },
+            series: [{
+                type: "pie",
+                radius: ["42%", "72%"],
+                center: ["50%", "44%"],
+                itemStyle: { borderRadius: 8, borderWidth: 2 },
+                label: { show: false },
+                data: [
+                    { value: {{ stats.l1_resolved }}, name: "L1 AI Auto-Fixed", itemStyle: { color: "#10b981" } },
+                    { value: {{ stats.l2_resolved }}, name: "L2 Resolved", itemStyle: { color: "#3b82f6" } },
+                    { value: {{ stats.escalated }}, name: "Pending L2", itemStyle: { color: "#ef4444" } }
+                ]
+            }]
+        });
+
+        // 4. Category Breakdown Horizontal Bar Chart
+        const chartCat = echarts.init(document.getElementById("chartCategories"));
+        chartCat.setOption({
+            tooltip: { trigger: "axis" },
+            grid: { left: 105, right: 20, top: 12, bottom: 24 },
+            xAxis: {
+                type: "value",
+                minInterval: 1,
+                axisLabel: { color: axisColor },
+                splitLine: { lineStyle: { color: gridLineColor } }
+            },
+            yAxis: {
+                type: "category",
+                data: cats3D,
+                axisLabel: { color: axisColor, fontSize: 11 }
+            },
+            series: [{
+                type: "bar",
+                data: {{ stats.cat_values|tojson|safe }},
+                barWidth: 14,
+                itemStyle: {
+                    borderRadius: [0, 8, 8, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                        { offset: 0, color: "#2563eb" },
+                        { offset: 1, color: "#38bdf8" }
+                    ])
+                }
+            }]
+        });
+
+        window.addEventListener("resize", () => {
+            chart3D.resize();
+            chartVel.resize();
+            chartChan.resize();
+            chartCat.resize();
+        });
+
+        let activeStatusFilter = "ALL";
+        function setStatusFilter(filterVal, btn) {
+            activeStatusFilter = filterVal;
+            document.querySelectorAll(".quick-chip").forEach(c => c.classList.remove("active-filter"));
+            btn.classList.add("active-filter");
+            filterTable();
+        }
+
+        function inspectTicket(t) {
+            document.getElementById("modalTitle").innerText = `${t.INC_Number} — ${t.Issue_Description} (${t.Status})`;
+            let msgsHtml = (t.messages || []).map(m => {
+                const who = m.sender === "user" ? `👤 ${t.User_ID}` : (m.sender === "l2" ? "🛠️ L2 Team" : "🤖 L1 AI Bot");
+                return `<div class="p-2 mb-2 rounded border"><strong>${who}:</strong><div style="white-space:pre-line;">${m.text}</div></div>`;
+            }).join("");
+            if (!msgsHtml) msgsHtml = `<p class="text-muted small">No chat transcript stored for this ticket.</p>`;
+
+            document.getElementById("modalBody").innerHTML = `
+                <div class="row g-2 mb-3 small">
+                    <div class="col-md-4"><strong>User ID:</strong> <code>${t.User_ID}</code></div>
+                    <div class="col-md-4"><strong>Priority:</strong> ${t.Priority}</div>
+                    <div class="col-md-4"><strong>Handled By:</strong> ${t.Handled_By}</div>
+                    <div class="col-md-8"><strong>Timestamp:</strong> ${t.Timestamp}</div>
+                    <div class="col-md-4"><strong>CSAT:</strong> ${t.CSAT_Rating ? "⭐ " + t.CSAT_Rating + "/5" : "N/A"}</div>
+                </div>
+                <div class="alert alert-secondary small" style="white-space:pre-line;"><strong>Final Resolution Note:</strong><br>${t.Resolution_Note || "None"}</div>
+                <h6 class="fw-bold mt-3">💬 Full Conversation Audit</h6>
+                ${msgsHtml}
+            `;
+            new bootstrap.Modal(document.getElementById("ticketModal")).show();
+        }
     </script>
     {% endif %}
 
@@ -561,6 +949,60 @@
 <script>
     const cw = document.getElementById("chatWindow");
     if (cw) cw.scrollTop = cw.scrollHeight;
+
+    if (typeof VanillaTilt !== "undefined") {
+        VanillaTilt.init(document.querySelectorAll(".tilt-card"), {
+            max: 5,
+            speed: 400,
+            glare: true,
+            "max-glare": 0.12
+        });
+    }
+
+    let orbSpeed = 0.012;
+    let orbMat = null;
+    const orbHost = document.getElementById("ai-orb-widget");
+    if (orbHost && typeof THREE !== "undefined") {
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+        camera.position.z = 3.6;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(54, 54);
+        orbHost.appendChild(renderer.domElement);
+
+        const geo = new THREE.IcosahedronGeometry(1.15, 1);
+        orbMat = new THREE.MeshBasicMaterial({ color: 0x2563eb, wireframe: true });
+        const orbMesh = new THREE.Mesh(geo, orbMat);
+        scene.add(orbMesh);
+
+        const coreGeo = new THREE.SphereGeometry(0.62, 16, 16);
+        const coreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 });
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        scene.add(coreMesh);
+
+        let dragging = false, px = 0, py = 0;
+        orbHost.addEventListener("mousedown", e => { dragging = true; px = e.clientX; py = e.clientY; });
+        window.addEventListener("mouseup", () => dragging = false);
+        window.addEventListener("mousemove", e => {
+            if (!dragging) return;
+            orbMesh.rotation.y += (e.clientX - px) * 0.02;
+            orbMesh.rotation.x += (e.clientY - py) * 0.02;
+            px = e.clientX; py = e.clientY;
+        });
+
+        function renderOrb() {
+            requestAnimationFrame(renderOrb);
+            if (!dragging) {
+                orbMesh.rotation.y += orbSpeed;
+                orbMesh.rotation.x += orbSpeed * 0.6;
+            }
+            const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.08;
+            coreMesh.scale.set(pulse, pulse, pulse);
+            renderer.render(scene, camera);
+        }
+        renderOrb();
+    }
 
     const savedTheme = localStorage.getItem("nexus_theme") || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
@@ -579,17 +1021,45 @@
         if (btn) btn.innerHTML = theme === "dark" ? "☀️ Light" : "🌙 Dark";
     }
 
-    function fillPrompt(text) {
+    function sendQuickChip(text) {
         const input = document.getElementById("chatInput");
-        if (input) {
+        const form = document.getElementById("userChatForm");
+        if (input && form) {
             input.value = text;
-            input.focus();
+            showTyping();
+            form.submit();
+        }
+    }
+
+    async function triggerAutoFix(fixId, btn) {
+        btn.disabled = true;
+        btn.innerText = "⏳ Running Windows Fix...";
+        if (orbMat) {
+            orbMat.color.setHex(0xf59e0b);
+            orbSpeed = 0.05;
+        }
+        try {
+            const res = await fetch("{{ url_for('run_autofix') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fix_id: fixId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                window.location.reload();
+            } else {
+                btn.innerText = "❌ Failed";
+                alert("Auto-fix error: " + data.output);
+            }
+        } catch (err) {
+            btn.innerText = "❌ Error";
         }
     }
 
     function showTyping() {
         const ind = document.getElementById("typingIndicator");
         const btn = document.getElementById("sendBtn");
+        const statusText = document.getElementById("aiStatusText");
         if (ind) {
             ind.style.display = "flex";
             if (cw) cw.scrollTop = cw.scrollHeight;
@@ -597,6 +1067,11 @@
         if (btn) {
             btn.disabled = true;
             btn.innerText = "Thinking...";
+        }
+        if (statusText) statusText.innerText = "Analyzing KB & diagnosing...";
+        if (orbMat) {
+            orbMat.color.setHex(0x9333ea);
+            orbSpeed = 0.055;
         }
     }
 
@@ -608,12 +1083,33 @@
     }
 
     function filterTable() {
-        const q = document.getElementById("adminSearch").value.toLowerCase();
+        const q = (document.getElementById("adminSearch")?.value || "").toLowerCase();
         const rows = document.querySelectorAll("#masterTable tbody tr");
         rows.forEach(r => {
-            r.style.display = r.innerText.toLowerCase().includes(q) ? "" : "none";
+            const textMatch = r.innerText.toLowerCase().includes(q);
+            const status = r.getAttribute("data-status");
+            const prio = r.getAttribute("data-priority");
+            let tabMatch = true;
+            if (typeof activeStatusFilter !== "undefined" && activeStatusFilter !== "ALL") {
+                if (activeStatusFilter === "P1") tabMatch = (prio === "P1");
+                else tabMatch = (status === activeStatusFilter);
+            }
+            r.style.display = (textMatch && tabMatch) ? "" : "none";
         });
     }
+
+    // Live SLA Elapsed Timer on L2 Escalated Tickets
+    document.querySelectorAll(".sla-timer").forEach(el => {
+        const raw = el.getAttribute("data-ts");
+        const opened = new Date(raw.replace(" ", "T"));
+        if (!isNaN(opened)) {
+            const mins = Math.max(0, Math.floor((Date.now() - opened.getTime()) / 60000));
+            const hrs = Math.floor(mins / 60);
+            const rem = mins % 60;
+            const ageStr = hrs > 0 ? `${hrs}h ${rem}m ago` : `${rem}m ago`;
+            el.innerHTML = `${raw} <span class="badge bg-warning-subtle text-warning-emphasis border border-warning ms-1">⏱️ ${ageStr}</span>`;
+        }
+    });
 </script>
 </body>
 </html>
