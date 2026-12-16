@@ -62,7 +62,6 @@ DEFAULT_QUICK_CHIPS = [
     "Laptop running extremely slow and freezing"
 ]
 
-# Pre-approved, safe Windows self-healing commands
 SAFE_AUTO_FIXES = {
     "flush_dns": {
         "label": "Flush DNS Resolver Cache",
